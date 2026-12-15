@@ -1,3 +1,8 @@
+// Note: some validation calculations are based on
+// Chapter 7 of Astronomical Algorithms, 2nd Edition, by Jean Meeus, Willmann-Bell, 1998
+
+import Foundation
+
 public struct JulianDay {
     static let daysPerJulianYear = 365.25
     static let daysPerJulianCentury = 36525.0
@@ -5,6 +10,7 @@ public struct JulianDay {
     static let secondsPerDay = 86400.0
 
     enum JulianDayError: Error {
+        case invalidYear
         case invalidMonth
         case invalidDay
         case invalidSeconds
@@ -57,11 +63,50 @@ public struct JulianDay {
         return (jday - JulianDay.startOfEpoch) / JulianDay.daysPerJulianCentury
     }
 
-    static func julianDay(year: Int, month: UInt, day: Double) throws -> Double {
+
+    private static func useJulianCalendar(_ year: Int, _ month: UInt, _ day: Double) -> Bool {
+        // Following Astronomical Algorithms (I think), any date prior to 1582/10/15 is considered a Julian
+        // calendar date.
+        if year < 1582 {
+            return true
+        }
+        if year == 1582 {
+            if month < 10 {
+                return true
+            }
+            if month == 10 {
+                return day < 15
+            }
+        }
+        return false
+    }
+    
+    private static func isLeapYear(_ year: Int, _ month: UInt, _ day: Double) -> Bool {
+        useJulianCalendar(year, month, day) ? year % 4 == 0 : ((year % 4) == 0) && (((year % 100) != 0) || ((year % 400) == 0))
+    }
+
+    private static func validateDate(_ year: Int, _ month: UInt, _ day: Double) throws {
+        let daysInMonth = [31.0, 28.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0]
+        let leapDaysInMonth = [31.0, 29.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0]
+
+        // From Chapter 7 of Astronomical Algorithms, 2nd Edition, by Jean Meeus, Willmann-Bell, 1998,
+        // ... "from the beginning of the year -2712."
+        guard (year >= -4712) else {
+            throw JulianDayError.invalidYear
+        }
+
         guard (1 <= month) && (month <= 12) else {
             throw JulianDayError.invalidMonth
         }
-        // Also check 0 <= day < 32
+
+        let maxWholeDay = isLeapYear(year, month, day) ?  leapDaysInMonth[Int(month) - 1] : daysInMonth[Int(month) - 1]
+        guard (day >= 1) && (floor(day) <= maxWholeDay) else {
+            throw JulianDayError.invalidDay
+        }
+    }
+
+    static func julianDay(year: Int, month: UInt, day: Double) throws -> Double {
+        try validateDate(year, month, day)
         let adjust = (month <= 2)
         let year = adjust ? year - 1 : year
         let month = adjust ? month + 12 : month
@@ -82,11 +127,6 @@ public struct JulianDay {
 // calculations (getDayNum)
 public extension JulianDay {
 
-    private func isLeapYear(_ year: Int) -> Bool {
-        // This calculation is correct only for positive years
-        return ((year % 4) == 0) && (((year % 100) != 0) || ((year % 400) == 0))
-    }
-
     private func getTotalDaysCurrYear() throws -> UInt {
         // Non leap-year days per month.
         let daysPerMonth: [UInt] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -103,7 +143,7 @@ public extension JulianDay {
 
     func getDayNum() throws -> UInt {
         let totalDays = try getTotalDaysCurrYear()
-        let addLeapDay = isLeapYear(year) && (month > 2)
+        let addLeapDay = JulianDay.isLeapYear(year, month, day) && (month > 2)
         return UInt(totalDays + (addLeapDay ? 1 : 0))
     }
 

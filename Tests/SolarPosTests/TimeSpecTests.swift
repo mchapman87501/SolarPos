@@ -53,8 +53,17 @@ class TimeSpecTests: XCTestCase {
         }
     }
 
+    func testDescription() throws {
+        // Yes, this is weak.  Verify that a TimeSpec can provide a string representation of itself.
+        let expected = "2026/12/15 15:02:30 -0700"
+        let tspec = TimeSpec(year: 2026, month: 12, day: 15, hour: 15, minute: 02, second: 30, gmtOffset: -7)
+        let actual = "\(tspec)"
+        XCTAssertEqual(actual, expected)
+    }
+
     static var allTests = [
         ("testForDate", testForDate),
-        ("testMinutesSinceMidnight", testMinutesSinceMidnight)
+        ("testMinutesSinceMidnight", testMinutesSinceMidnight),
+        ("testDescription", testDescription)
     ]
 }

@@ -53,14 +53,16 @@ public struct TimeSpec {
     func minutesSinceMidnight() -> Double {
         return (Double(hour) * 60.0) + Double(minute) + (Double(second) / 60.0)
     }
+}
 
-    // What is the Swift idiom for __str__ or description?
-    public func toStr() -> String {
+extension TimeSpec: CustomStringConvertible {
+    public var description: String {
         // TimeSpec's GMT offset is in whole hours rather than
-        // hours + minutes.
-        // hence this.
-        return String(
+        // hours + minutes.  Hence this.
+        String(
             format: "%04d/%02d/%02d %02d:%02d:%02d %+03d00",
             year, month, day, hour, minute, second, gmtOffset)
     }
+    
+
 }

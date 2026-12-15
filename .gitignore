@@ -1,5 +1,8 @@
 .DS_Store
 /.build
+/.swiftpm
 /Packages
+Package.pins
+Package.resolved
 /*.xcodeproj
 xcuserdata/

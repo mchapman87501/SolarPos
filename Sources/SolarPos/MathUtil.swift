@@ -48,13 +48,3 @@ public func poly(coeffs: [Double], x: Double) -> Double {
     let terms = coeffs.map { $0 * powers.next() }
     return terms.reduce(0.0) { $0 + $1 }
 }
-
-// Linear interpolation across x, with crash on extrapolation :)
-public func linterp(x: Double, xvals: [Double], yvals: [Double]) -> Double {
-    var i = 1
-    while x > xvals[i] {
-        i += 1
-    }
-    let xfract = (x - xvals[i - 1]) / (xvals[i] - xvals[i - 1])
-    return xfract * (yvals[i] - yvals[i - 1]) + yvals[i - 1]
-}

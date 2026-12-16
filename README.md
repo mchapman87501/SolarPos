@@ -5,4 +5,4 @@ The SolarPos package is an implementation of NREL's [Solar Position Algorithm fo
 For most uses the main entity will be SolarPos, which calculates geocentric and topocentric angles for a given date/time and location on earth.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://travis-ci.org/mchapman87501/SolarPos.svg?branch=master)](https://travis-ci.org/mchapman87501/SolarPos)
+[![Swift](https://github.com/mchapman87501/SolarPos/actions/workflows/swift.yml/badge.svg)](https://github.com/mchapman87501/SolarPos/actions/workflows/swift.yml)

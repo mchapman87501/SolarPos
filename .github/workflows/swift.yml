@@ -5,18 +5,27 @@ name: Swift
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "*github*" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "*github*" ]
 
 jobs:
   build:
-
-    runs-on: macos-latest
+    name: Swift ${{ matrix.swift }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest]
+        swift: ["6.4"]
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Build
-      run: swift build -v
-    - name: Run tests
-      run: swift test -v
+      - uses: swift-actions/setup-swift@v3
+        with:
+          swift-version: ${{ matrix.swift }}
+      - name: Get swift version
+        run: swift --version
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build -v
+      - name: Run tests
+        run: swift test -v

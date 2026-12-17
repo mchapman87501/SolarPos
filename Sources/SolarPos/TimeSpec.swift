@@ -48,11 +48,6 @@ public struct TimeSpec {
         let result = dday + hFract + mFract + sFract - gmtFract
         return result
     }
-
-    // Get minutes since midnight - ignoring GMT offset.
-    func minutesSinceMidnight() -> Double {
-        return (Double(hour) * 60.0) + Double(minute) + (Double(second) / 60.0)
-    }
 }
 
 extension TimeSpec: CustomStringConvertible {
@@ -63,6 +58,7 @@ extension TimeSpec: CustomStringConvertible {
             format: "%04d/%02d/%02d %02d:%02d:%02d %+03d00",
             year, month, day, hour, minute, second, gmtOffset)
     }
-    
+}
 
+extension TimeSpec: Sendable {
 }

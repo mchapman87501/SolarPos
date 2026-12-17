@@ -1,9 +1,10 @@
 import Foundation
-import XCTest
+import Testing
+
 @testable import SolarPos
 
-class SunriseSunsetTests: XCTestCase {
-    struct ExpectedResult {
+struct SunriseSunsetTests {
+    struct TestRec {
         let timespec: TimeSpec
         let sunriseETR: Int // minutes after midnight
         let sunsetETR: Int  // minutes after midnight
@@ -17,46 +18,58 @@ class SunriseSunsetTests: XCTestCase {
             sunriseETR = (sriseHr * 60) + sriseMinute
             sunsetETR = (ssetHr * 60) + ssetMinute
         }
-
-        func description() -> String {
-            let spec = timespec
-            let tsStr = "timespec(\(spec.year), \(spec.month), \(spec.day)"
-            return "Expected(\(tsStr), rise \(sunriseETR), set \(sunsetETR))"
-        }
     }
 
     // Test against some reference sunrise/sunset times from
     // (unnamed online sources) for U.S. airport KSAF
-    func testTimesForKSAF() throws {
-        let subTests = [
-            ExpectedResult(2018, 2, 24, 6, 40, 17, 55),
-            ExpectedResult(2004, 7, 1, 5, 53, 20, 24, gmtOffset: -6),
-            ExpectedResult(2017, 7, 1, 5, 53, 20, 24, gmtOffset: -6)
+    @Test(
+        "Sunrise/sunset times for KSAF",
+        arguments: [
+            TestRec(2018, 2, 24, 6, 40, 17, 55),
+            TestRec(2004, 7, 1, 5, 53, 20, 24, gmtOffset: -6),
+            TestRec(2017, 7, 1, 5, 53, 20, 24, gmtOffset: -6),
         ]
-
+    )
+    func timesForKSAF(testCase: TestRec) throws {
         let location = Location(lat: 35.6171111, lon: -106.0894167, elev: 1935.1)
 
         let temperature = 21.0 // Darned if I know
         let mbarsPerInHg = 1000.0 / 29.53
         let pressure = 29.96 * mbarsPerInHg
 
-        for testCase in subTests {
-            let angles = try SolarPos(
-                location: location, timespec: testCase.timespec,
-                temperature: temperature, pressure: pressure
-            )
-            let actual = SunriseSunset(
-                location: location, timespec: testCase.timespec,
-                solarPos: angles
-            )
-            XCTAssertEqual(testCase.sunriseETR, Int(0.5 + actual.sunriseETR),
-                           testCase.description())
-            XCTAssertEqual(testCase.sunsetETR, Int(0.5 + actual.sunsetETR),
-                           testCase.description())
+        let angles = try SolarPos(
+            location: location, timespec: testCase.timespec,
+            temperature: temperature, pressure: pressure
+        )
+        let actual = SunriseSunset(
+            location: location, timespec: testCase.timespec,
+            solarPos: angles
+        )
+        #expect(testCase.sunriseETR == Int(0.5 + actual.sunriseETR))
+        #expect(testCase.sunsetETR == Int(0.5 + actual.sunsetETR))
+    }
+
+    @Test func calcSunsetHourAngle() throws {
+        let testCases = [(-80.0, 20.0, 0.0), (90.0, 20.0, 180.0)]
+        for (latitude, declination, expected) in testCases {
+            let actual = SunriseSunset.calcSunsetHourAngle(latitude: latitude, declination: declination)
+            #expect(actual == expected)
         }
     }
 
-    static var allTests = [
-        ("testTimesForKSAF", testTimesForKSAF)
-    ]
+    @Test func calcSunriseETR() throws {
+        // Test extreme values of sunsetHourAngle
+        for (sunsetHourAngle, expected) in [(0.0, 2999.0), (179.0, -2999.0), (45.0, -180.0)] {
+            let actual = SunriseSunset.calcSunriseETR(localNoon: 0.0, sunsetHourAngle: sunsetHourAngle)
+            #expect(actual == expected, "For sunsetHourAngle=\(sunsetHourAngle)")
+        }
+    }
+
+    @Test func calcSunsetETR() throws {
+        // Test extreme values of sunsetHourAngle
+        for (sunsetHourAngle, expected) in [(0.0, -2999.0), (179.0, 2999.0), (45.0, 180.0)] {
+            let actual = SunriseSunset.calcSunsetETR(localNoon: 0.0, sunsetHourAngle: sunsetHourAngle)
+            #expect(actual == expected, "For sunsetHourAngle=\(sunsetHourAngle)")
+        }
+    }
 }

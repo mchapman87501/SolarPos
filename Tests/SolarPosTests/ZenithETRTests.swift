@@ -1,16 +1,14 @@
-import XCTest
+import Testing
+import Foundation
+
 @testable import SolarPos
 
-class ZenithETRTests: XCTestCase {
-    func rounded(_ value: Double) -> Double {
-        return round(value * 100.0) / 100.0
-    }
-
+struct ZenithETRTests {
     // This is derived from 
     // Iqbal, M.  1983.  An Introduction to Solar Radiation.
     // Academic Press, NY.
     // Example 1.5.1
-    func testFromIqbalExample151() {
+    @Test func fromIqbalExample151() {
         let hourAngle = 15.0
         let declination = -8.67
         // NOTE: Iqbal's Example 1.5.1 appears to have an error.
@@ -25,12 +23,8 @@ class ZenithETRTests: XCTestCase {
         let actual = ZenithETR(
             declination: declination, hourAngle: hourAngle,
             latitude: latitude)
-        let expected = 51.35
-        XCTAssertEqual(rounded(actual.zenith), expected)
-        XCTAssertEqual(rounded(actual.elev), 90.0 - expected)
+        let expected = 51.346838
+        #expect(approx(actual.zenith, expected))
+        #expect(approx(actual.elev, 90.0 - expected))
     }
-
-    static var allTests = [
-        ("testFromIqbalExample151", testFromIqbalExample151)
-    ]
 }

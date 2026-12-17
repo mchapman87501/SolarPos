@@ -1,7 +1,9 @@
 import Foundation
 
-// Calculates angles of the sun relative to an observer at a location on earth,
-// at a given sidereal time.
+/// Calculates angles of the sun relative to an observer at a location on earth,
+/// at a given sidereal time.
+///
+/// This is derived from "[Solar Position Algorithm for Solar Radiation Applications](https://docs.nlr.gov/docs/fy08osti/34302.pdf)," NREL/TP-560-34302.
 public struct TopocentricAngles {
     public let observerLocalHourAngle: Double // Degrees
 
@@ -18,33 +20,32 @@ public struct TopocentricAngles {
 
     // swiftlint:disable identifier_name function_body_length
 
-    /**
-     * Calculate topocentric (calculated with respect to the observer local position at the earth's surface) angles.
-     *
-     * - parameters:
-     *   - apparentSiderealTime: apparent sidereal time at Greenwhich, degrees
-     *   - observerLocation:: observer geographical latitude, longitude, and
-     *     elevation (above mean sea level?), degrees and meters
-     *   - geoSunAngles: sun right ascension and declination, degrees
-     *   - r: Earth radius vector, astronomical units
-     *   - temperature: annual average local temperatures, degrees Celsius
-     *   - pressure: annual average local pressure, millibars
-     */
-    public init(apparentSiderealTime v: Double, observerLocation: Location,
-                geoSunAngles: GeocentricSunAngles,
-                r earthRadiusVector: Double,
-                temperature: Double, pressure: Double) {
+    /// Calculate topocentric angles (angles measured relative to the observer local position at the earth's surface).
+    /// - Parameters:
+    ///   - ast: apparent sidereal time at Greenwhich, degrees
+    ///   - observerLocation: observer geographical latitude, longitude, and elevation (above mean sea level?), degrees and meters
+    ///   - geoSunAngles: sun right ascension and declination, degrees
+    ///   - erv: Earth radius vector (distance from Earth to Sun) in astronomical units
+    ///   - temperature: annual average local temperatures, degrees Celsius
+    ///   - pressure: annual average local pressure, millibars
+    public init(
+        apparentSiderealTime ast: Double,
+        observerLocation: Location,
+        geoSunAngles: GeocentricSunAngles,
+        earthRadiusVector erv: Double,
+        temperature: Double, pressure: Double)
+    {
         let latitude = observerLocation.latitude
         let sigma = observerLocation.longitude
         let alpha = geoSunAngles.rightAscension
         let delta = geoSunAngles.declination
 
         // Observer local hour angle, degrees:
-        let h = oneRev(v + sigma - alpha)
+        let h = oneRev(ast + sigma - alpha)
         let hRads = rads(h)
 
         // Equatorial horizontal parallax, degrees
-        let ehp = 8.794 / (3600.0 * earthRadiusVector)
+        let ehp = 8.794 / (3600.0 * erv)
         let ehpRads = rads(ehp)
 
         let latRads = rads(latitude)
@@ -117,12 +118,12 @@ public struct TopocentricAngles {
     }
 
     /**
-     * Get the incidence angle for a surface oriented in any direction
-     * 
-     * - returns:
-     * The incidence angle in degrees
-     * - parameters:
+     * Get the incidence angle for a surface oriented in any direction.
+     * - Parameters:
      *     - panel: information about the orientation of the panel
+     * - Returns:
+     * The incidence angle in degrees
+     * - SeeAlso: NREL/TP-560-34302, “Solar Position Algorithm for Solar Radiation Applications,” Section 3.16.
      */
     public func getSurfaceIncidenceAngle(panel: Orientation) -> Double {
         let omega = rads(panel.tilt)
@@ -137,14 +138,26 @@ public struct TopocentricAngles {
         return degrees(i)
     }
 
+    /// Compute the atmospheric refraction correction to the apparent solar elevation angle,
+    /// returning the correction in degrees to be added to the unrefracted elevation.
+    ///
+    /// - Parameters:
+    ///   - e0: The unrefracted topocentric solar elevation angle in degrees (e0 ≈ 0° near horizon).
+    ///         Valid for typical SPA use; accuracy degrades for very high elevations or below-horizon values.
+    ///   - temp: annual average local temperature, degrees Celsius
+    ///   - press: annual average local pressure, millibars
+    /// - Returns: The atmospheric refraction correction in degrees to be added to `e0` to obtain
+    ///            the refracted (apparent) elevation angle.
+    /// - SeeAlso: NREL/TP-560-34302, “Solar Position Algorithm for Solar Radiation Applications,” Section 3.14.2.
     private static func getAtmosRefractCorrection(
         e0: Double, temp: Double, press: Double) -> Double {
-        // Atmospheric refraction correction
+        let pressFactor = press / 1010.0
+
         let kelvin = 273.0 + temp
+        let tempFactor = 283.0 / kelvin
+
         let tanArgDegrees = e0 + 10.3 / (e0 + 5.11)
         let tanArg = rads(tanArgDegrees)
-        let pressFactor = press / 1010.0
-        let tempFactor = 283.0 / kelvin
         return pressFactor * tempFactor * (1.02 / (60.0 * tan(tanArg)))
     }
 }

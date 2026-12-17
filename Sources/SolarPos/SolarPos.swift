@@ -46,7 +46,7 @@ public struct SolarPos {
             geocentricLatitude: geoPos.latitude)
         let topoAngles = TopocentricAngles(
             apparentSiderealTime: ast,
-            observerLocation: location, geoSunAngles: geoSunAngles, r: helioPos.radius,
+            observerLocation: location, geoSunAngles: geoSunAngles, earthRadiusVector: helioPos.radius,
             temperature: temperature, pressure: pressure)
 
         let equationOfTime = SolarPos.getEquationOfTime(

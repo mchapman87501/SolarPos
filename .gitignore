@@ -6,3 +6,4 @@ Package.pins
 Package.resolved
 /*.xcodeproj
 xcuserdata/
+.swift-version

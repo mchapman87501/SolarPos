@@ -1,7 +1,7 @@
-import Foundation
+// Copyright © 2026 Mitch Chapman.  All rights reserved.
 
-// Convert a pressure in inches of Mercury to a pressure in millibars
-func mbar(_ inHg: Double) -> Double {
-    let mbarsPerInHg = 1000.0 / 29.53
-    return inHg * mbarsPerInHg
+func approx(_ actual: Double, _ expected: Double, epsilon: Double = 1.0e-5) -> Bool {
+    let nonZero = abs(expected) >= 1.0e-6
+    let fractError = (nonZero ? (abs((actual - expected) / expected)) : abs(actual - expected))
+    return fractError <= epsilon
 }

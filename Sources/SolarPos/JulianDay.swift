@@ -35,7 +35,15 @@ public struct JulianDay {
         try self.init(year: timespec.year, month: timespec.month,
                       day: timespec.daytime(), deltaT: timespec.deltaT)
     }
-
+    
+    /// Create various Julian day properties (day, ephemeris day, century, ephemeris century, etc.) for a given date.
+    /// - Parameters:
+    ///   - year: Year of the Julian Day
+    ///   - month: Month number (1...12)
+    ///   - day: Day of month (1...)
+    ///   - deltaT: difference between the Earth rotation time and the Terrestrial Time.
+    ///     This is derived from observation and is reported yearly in the Astronomical Almanac.
+    ///     See Section 2, equation (2) of the NREL Solar Position Algorithm paper mentioned in the project README.
     public init(year: Int, month: UInt, day: Double, deltaT: Double = 0.0) throws {
         self.year = year
         self.month = month
@@ -58,7 +66,9 @@ public struct JulianDay {
         jme = jce / 10.0
     }
 
-    // Derive a Julian Century from a Julian day value.
+    /// Get a Julian Century from a Julian day value
+    /// - Parameter jday: Julian day
+    /// - Returns: the Julian century for jday
     public static func calcJC(_ jday: Double) -> Double {
         return (jday - JulianDay.startOfEpoch) / JulianDay.daysPerJulianCentury
     }
@@ -85,10 +95,13 @@ public struct JulianDay {
         useJulianCalendar(year, month, day) ? year % 4 == 0 : ((year % 4) == 0) && (((year % 100) != 0) || ((year % 400) == 0))
     }
 
-    private static func validateDate(_ year: Int, _ month: UInt, _ day: Double) throws {
-        let daysInMonth = [31.0, 28.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0]
-        let leapDaysInMonth = [31.0, 29.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0]
+    private static func daysPerMonth(year: Int) -> [UInt] {
+        let daysPerMonth: [UInt] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        let leapDaysPerMonth: [UInt] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        return isLeapYear(year, 1, 1) ? leapDaysPerMonth : daysPerMonth
+    }
 
+    private static func validateDate(_ year: Int, _ month: UInt, _ day: Double) throws {
         // From Chapter 7 of Astronomical Algorithms, 2nd Edition, by Jean Meeus, Willmann-Bell, 1998,
         // ... "from the beginning of the year -2712."
         guard (year >= -4712) else {
@@ -99,13 +112,19 @@ public struct JulianDay {
             throw JulianDayError.invalidMonth
         }
 
-        let maxWholeDay = isLeapYear(year, month, day) ?  leapDaysInMonth[Int(month) - 1] : daysInMonth[Int(month) - 1]
-        guard (day >= 1) && (floor(day) <= maxWholeDay) else {
+        let maxWholeDay = Self.daysPerMonth(year: year)[Int(month) - 1]
+        guard (day >= 1) && (UInt(day) <= maxWholeDay) else {
             throw JulianDayError.invalidDay
         }
     }
-
-    static func julianDay(year: Int, month: UInt, day: Double) throws -> Double {
+    
+    /// Get the Julian day for a given date.
+    /// - Parameters:
+    ///   - year: Year of the Julian day
+    ///   - month: month number (1...12)
+    ///   - day: day of month (1...)
+    /// - Returns: The Julian day for the given date
+    public static func julianDay(year: Int, month: UInt, day: Double) throws -> Double {
         try validateDate(year, month, day)
         let adjust = (month <= 2)
         let year = adjust ? year - 1 : year
@@ -128,17 +147,12 @@ public struct JulianDay {
 public extension JulianDay {
 
     private func getTotalDaysCurrYear() throws -> UInt {
-        // Non leap-year days per month.
-        let daysPerMonth: [UInt] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        let daysPerMonth = Self.daysPerMonth(year: year)
+        let monthIndex = Int(month) - 1
+        let daysInPriorMonths = daysPerMonth[0..<monthIndex].reduce(0) { $0 + $1 }
 
-        let daysThisMonth = daysPerMonth[Int(month - 1)]
-        let wholeDay = UInt(day)
-        guard (1 <= wholeDay) && (wholeDay <= daysThisMonth) else {
-            throw JulianDayError.invalidDay
-        }
-        // Add all of the non-leap-year days in all of the full months
-        // *prior* to this month, and add to daysThisMonth
-        return daysPerMonth[0..<(Int(month) - 1)].reduce(wholeDay) { $0 + $1 }
+        let dayInCurrMonth = UInt(day)
+        return daysInPriorMonths + dayInCurrMonth
     }
 
     func getDayNum() throws -> UInt {

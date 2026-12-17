@@ -9,3 +9,7 @@ public struct Location {
         elevation = elev
     }
 }
+
+extension Location: Sendable {
+    
+}
